@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deutsch · LevelUp 7 (Klasse 7)</title>
+  <meta name="description" content="Tägliche Deutsch-Challenge für die 7. Klasse: Grammatik, Vokabular und Textverständnis." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body data-subject="deutsch">
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-badge">L7</span>
+        <span>LevelUp 7</span>
+        <span class="brand-tag">Klasse 7</span>
+      </a>
+      <nav class="nav-links" aria-label="Fächernavigation">
+        <a class="nav-link" href="./index.html">Start</a>
+        <a class="nav-link" href="./mathe.html"><span class="nav-dot dot-mathe"></span>Mathe</a>
+        <a class="nav-link active" href="./deutsch.html"><span class="nav-dot dot-deutsch"></span>Deutsch</a>
+        <a class="nav-link" href="./englisch.html"><span class="nav-dot dot-englisch"></span>Englisch</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-card">
+        <div class="hero-top">
+          <div class="pill-row">
+            <span class="pill pill-accent">Deutsch · <span id="daily-date-badge">Heute</span></span>
+            <span class="pill">Niveau: Mittel – Schwer</span>
+          </div>
+          <div class="countdown-pill">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>Update in <strong id="daily-countdown">--:--:--</strong></span>
+          </div>
+        </div>
+        <h1>Deutsch <span class="gradient-text">Daily Challenge</span></h1>
+        <p>
+          Jeden Tag 5 neue Aufgaben aus den drei Bereichen Grammatik (2), Vokabular (2) sowie
+          einem kompakten Lesetext mit Verständnisfrage (1) – das ganze Schuljahr ohne Wiederholung.
+        </p>
+      </div>
+    </section>
+
+    <div class="quiz-toolbar">
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        <span class="progress-label" id="progress-label">0 / 5 beantwortet</span>
+      </div>
+      <div class="category-filter">
+        <span class="cat-badge">Grammatik</span>
+        <span class="cat-badge">Vokabular</span>
+        <span class="cat-badge">Text</span>
+      </div>
+    </div>
+
+    <section class="result-banner" id="result-banner" aria-live="polite"></section>
+    <section id="quiz-root" aria-label="Tagesaufgaben Deutsch"></section>
+
+    <div class="submit-bar">
+      <span class="submit-note" id="submit-note">Beantworte die Aufgaben und gib danach ab.</span>
+      <button type="button" class="btn-primary" id="submit-quiz-btn">Antworten abgeben &amp; Auswerten</button>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>LevelUp 7 · Deutsch Klasse 7</span>
+      <span>Keine Anmeldung · Keine History · Täglich neue Aufgaben</span>
+    </div>
+  </footer>
+
+  <script src="./js/daily-engine.js"></script>
+  <script src="./js/deutsch-data.js"></script>
+  <script>
+    (function () {
+      const ctx = window.LevelUpDaily.getDailyContext();
+      const quiz = window.DeutschBank.getDailyDeutschQuiz(ctx.dayIndex);
+      window.LevelUpDaily.mountQuiz(quiz);
+    })();
+  </script>
+</body>
+</html>
