@@ -567,7 +567,7 @@
     ['ambitioniert', 'ehrgeizig und hohe Ziele verfolgend', 'antriebslos', 'gleichgültig', 'bequem'],
     ['anachronistisch', 'nicht mehr in die heutige Zeit passend', 'brandneu', 'zukunftsweisend', 'extrem modern'],
     ['antizipieren', 'künftige Entwicklungen vorwegnehmen', 'im Nachhinein bereuen', 'komplett übersehen', 'vergessen'],
-    ['apellieren', 'dringend an jemanden aufrufen / bitten', 'streng verbieten', 'heimlich flüstern', 'auslachen'],
+    ['appellieren', 'dringend an jemanden aufrufen / bitten', 'streng verbieten', 'heimlich flüstern', 'auslachen'],
     ['arbiträr', 'willkürlich, ohne festen Grund', 'streng logisch', 'gesetzlich geregelt', 'sorgfältig begründet'],
     ['arrangieren', 'ordnen, organisieren oder sich mit etwas abfinden', 'alles zerstören', 'durcheinanderbringen', 'absagen'],
     ['artikulieren', 'Gedanken oder Laute klar aussprechen', 'unverständlich murmeln', 'schweigen', 'verbergen'],

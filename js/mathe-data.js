@@ -1,6 +1,6 @@
 /**
  * LevelUp 7 · Mathematik (7. Klasse · Niveau Mittel bis Schwer)
- * Deterministischer Tages-Generator: jeden Tag 8 frische, exakt berechnete Aufgaben.
+ * Deterministischer Tages-Generator: jeden Tag 5 frische, exakt berechnete Aufgaben aus 12 Themen-Generatoren.
  */
 (function (global) {
   'use strict';
@@ -159,8 +159,9 @@
     const coefX = a - b;
     const constTerm = c + d; // a*x - (b*x - c) + d = (a-b)x + c + d
     const correct = `${coefX}x + ${constTerm}`;
+    const diffCD = Math.abs(c - d) || 1;
     const mc = makeMcOptions(rng, correct, [
-      `${coefX}x − ${Math.abs(c - d)}`,
+      `${coefX}x − ${diffCD}`,
       `${a + b}x + ${constTerm}`,
       `${coefX}x + ${Math.max(1, c - d)}`,
       `${coefX + 1}x + ${constTerm - 2}`
@@ -207,34 +208,54 @@
   }
 
   function generateDreisatz(rng, id) {
-    // Antiproportionalität mit Störung zwischendurch (Schwer)
-    const workersStart = pick(rng, [6, 8, 9]);
-    const drop = pick(rng, [2, 3]);
-    const workersLeft = workersStart - drop;
-    // Choose totalHours and elapsedHours so remaining work divides cleanly by workersLeft
-    const k = randInt(rng, 2, 4);
-    const elapsed = pick(rng, [2, 3, 4]);
-    // remaining work = workersStart * (total - elapsed) must be divisible by workersLeft
-    const extraOriginal = workersLeft * k;
-    // Actually we want workersStart * (total - elapsed) = workersLeft * remainingHours
-    // Pick remainingOrig such that workersStart * remainingOrig = workersLeft * remainingHours
-    // Easiest: remainingOrig = workersLeft, total = elapsed + workersLeft, then remainingHours = workersStart!
-    const total = elapsed + workersLeft;
-    const remainingHours = workersStart;
+    const variant = randInt(rng, 0, 1);
+    if (variant === 0) {
+      // Antiproportionalität mit Störung zwischendurch (Schwer)
+      const workersStart = pick(rng, [6, 8, 9, 10]);
+      const drop = pick(rng, [2, 3, 4]);
+      const workersLeft = workersStart - drop;
+      const k = randInt(rng, 1, 2);
+      const elapsed = pick(rng, [2, 3, 4]);
+      const remainingOrig = workersLeft * k;
+      const total = elapsed + remainingOrig;
+      const remainingHours = workersStart * k;
+      return {
+        id,
+        type: 'input',
+        inputMode: 'number',
+        numericAnswer: remainingHours,
+        tolerance: 0.01,
+        unit: 'Stunden',
+        topic: 'Antiproportionalität',
+        level: 'Schwer',
+        prompt: `${workersStart} identische 3D-Drucker brauchen für einen Großauftrag zusammen ${total} Stunden. Nach ${elapsed} Stunden fallen ${drop} Drucker aus. Wie viele Stunden brauchen die übrigen Drucker für den Rest des Auftrags?`,
+        placeholder: 'z. B. 8',
+        hint: 'Gesucht ist die Zeit für den REST ab dem Ausfall (in Stunden).',
+        displayAnswer: `${remainingHours} Stunden`,
+        explanation: `Nach ${elapsed} Stunden wären die ${workersStart} Drucker noch ${remainingOrig} Stunden beschäftigt gewesen (${workersStart} · ${remainingOrig} = ${workersStart * remainingOrig} Druckerstunden Restarbeit). Auf ${workersLeft} Drucker verteilt: ${workersStart * remainingOrig} : ${workersLeft} = ${remainingHours} Stunden.`
+      };
+    }
+
+    // Proportionaler Dreisatz mit Preisvergleich / Strecke (Mittel)
+    const km1 = pick(rng, [120, 150, 180, 210, 240]);
+    const literPer100 = pick(rng, [6, 7, 8, 9]);
+    const liter1 = (km1 * literPer100) / 100;
+    const km2 = pick(rng, [350, 400, 450, 550]);
+    const liter2 = Math.round(((km2 * literPer100) / 100) * 100) / 100;
     return {
       id,
       type: 'input',
       inputMode: 'number',
-      numericAnswer: remainingHours,
+      numericAnswer: liter2,
       tolerance: 0.01,
-      unit: 'Stunden',
-      topic: 'Antiproportionalität',
-      level: 'Schwer',
-      prompt: `${workersStart} identische 3D-Drucker brauchen für einen Großauftrag zusammen ${total} Stunden. Nach ${elapsed} Stunden fallen ${drop} Drucker aus. Wie viele Stunden brauchen die übrigen Drucker für den Rest des Auftrags?`,
-      placeholder: 'z. B. 6',
-      hint: 'Gesucht ist die Zeit für den REST ab dem Ausfall (in Stunden).',
-      displayAnswer: `${remainingHours} Stunden`,
-      explanation: `Nach ${elapsed} Stunden wären die ${workersStart} Drucker noch ${workersLeft} Stunden beschäftigt gewesen (${workersStart} · ${workersLeft} = ${workersStart * workersLeft} Druckerstunden Restarbeit). Auf ${workersLeft} Drucker verteilt: ${workersStart * workersLeft} : ${workersLeft} = ${remainingHours} Stunden.`
+      unit: 'Liter',
+      topic: 'Proportionaler Dreisatz',
+      level: 'Mittel',
+      prompt: `Ein Auto verbraucht auf ${km1} km genau ${fmtDe(liter1)} Liter Treibstoff. Wie viele Liter verbraucht es bei gleicher Fahrweise für eine Strecke von ${km2} km?`,
+      placeholder: 'z. B. 28',
+      hint: 'Falls nötig mit Komma angeben.',
+      displayAnswer: `${fmtDe(liter2)} Liter`,
+      explanation: `Pro 100 km sind es (${fmtDe(liter1)} : ${km1}) · 100 = ${literPer100} Liter. Für ${km2} km: ${literPer100} · (${km2} : 100) = ${fmtDe(liter2)} Liter.`
     };
   }
 
@@ -364,6 +385,117 @@
     };
   }
 
+  function generateMassstab(rng, id) {
+    const scale = pick(rng, [25000, 50000, 100000, 200000]);
+    const cmOnMap = pick(rng, [4, 6, 7, 8, 12, 15]);
+    const realKm = (cmOnMap * scale) / 100000;
+    const scaleFmt = scale.toLocaleString('de-DE');
+    return {
+      id,
+      type: 'input',
+      inputMode: 'number',
+      numericAnswer: realKm,
+      tolerance: 0.01,
+      unit: 'km',
+      topic: 'Maßstab',
+      level: 'Mittel',
+      prompt: `Auf einer Wanderkarte im Maßstab 1 : ${scaleFmt} beträgt die Strecke zwischen zwei Hütten genau ${cmOnMap} cm. Wie viele Kilometer sind die Hütten in Wirklichkeit voneinander entfernt?`,
+      placeholder: 'z. B. 3,5',
+      hint: 'Ergebnis in Kilometern (km) eingeben.',
+      displayAnswer: `${fmtDe(realKm)} km`,
+      explanation: `${cmOnMap} cm · ${scaleFmt} = ${(cmOnMap * scale).toLocaleString('de-DE')} cm = ${fmtDe((cmOnMap * scale) / 100)} m = ${fmtDe(realKm)} km (1 km = 100.000 cm).`
+    };
+  }
+
+  function generateWinkelParallelen(rng, id) {
+    const alpha = pick(rng, [38, 44, 52, 58, 64, 72, 112, 124]);
+    const beta = 180 - alpha;
+    const kind = pick(rng, [
+      { ask: 'Nebenwinkel β', val: beta, rule: 'Nebenwinkel an einer Geraden ergänzen sich zu 180°' },
+      { ask: 'Stufenwinkel α′ an der parallelen Geraden', val: alpha, rule: 'Stufenwinkel an parallelen Geraden sind gleich groß' },
+      { ask: 'Nachbarwinkel (entgegengesetzt liegender Winkel) γ an der Parallelen', val: beta, rule: 'Nachbarwinkel (E-Winkel) an parallelen Geraden ergänzen sich zu 180°' }
+    ]);
+    return {
+      id,
+      type: 'input',
+      inputMode: 'number',
+      numericAnswer: kind.val,
+      tolerance: 0.01,
+      unit: '°',
+      topic: 'Geometrie · Geraden',
+      level: 'Mittel',
+      prompt: `Zwei parallele Geraden g und h werden von einer dritten Geraden s geschnitten. Ein Schnittwinkel beträgt α = ${alpha}°. Wie groß ist der ${kind.ask}?`,
+      placeholder: 'Gradzahl',
+      hint: 'Nur die Zahl ohne ° eingeben.',
+      displayAnswer: `${kind.val}°`,
+      explanation: `${kind.rule}. Daher ergibt sich ${kind.val === alpha ? `${alpha}°` : `180° − ${alpha}° = ${beta}°`}.`
+    };
+  }
+
+  function generateQuader(rng, id) {
+    const a = randInt(rng, 4, 9);
+    const b = randInt(rng, 3, 7);
+    const h = randInt(rng, 4, 8);
+    const vol = a * b * h;
+    const variant = randInt(rng, 0, 1);
+    if (variant === 0) {
+      return {
+        id,
+        type: 'input',
+        inputMode: 'number',
+        numericAnswer: h,
+        tolerance: 0.01,
+        unit: 'cm',
+        topic: 'Körper · Quader',
+        level: 'Schwer',
+        prompt: `Ein quaderförmiger Karton hat ein Volumen von V = ${vol} cm³. Die Grundfläche ist a = ${a} cm lang und b = ${b} cm breit. Wie hoch h ist der Karton?`,
+        placeholder: 'z. B. 5',
+        hint: 'Formel umstellen: V = a · b · h.',
+        displayAnswer: `${h} cm`,
+        explanation: `Grundfläche G = ${a} · ${b} = ${a * b} cm². Höhe h = V : G = ${vol} : ${a * b} = ${h} cm.`
+      };
+    }
+    const surf = 2 * (a * b + a * h + b * h);
+    return {
+      id,
+      type: 'input',
+      inputMode: 'number',
+      numericAnswer: surf,
+      tolerance: 0.01,
+      unit: 'cm²',
+      topic: 'Körper · Quader',
+      level: 'Mittel',
+      prompt: `Ein Paket hat die Maße a = ${a} cm, b = ${b} cm und c = ${h} cm. Wie groß ist die gesamte Oberfläche O (wie viel cm² Geschenkpapier braucht man mindestens)?`,
+      placeholder: 'z. B. 148',
+      hint: 'O = 2 · (a·b + a·c + b·c)',
+      displayAnswer: `${surf} cm²`,
+      explanation: `O = 2 · (${a}·${b} + ${a}·${h} + ${b}·${h}) = 2 · (${a * b} + ${a * h} + ${b * h}) = ${surf} cm².`
+    };
+  }
+
+  function generateMittelwert(rng, id) {
+    const n1 = randInt(rng, 11, 18);
+    const n2 = randInt(rng, 14, 22);
+    const n3 = randInt(rng, 10, 19);
+    const avg = randInt(rng, 15, 21);
+    const missing = 4 * avg - (n1 + n2 + n3);
+    return {
+      id,
+      type: 'input',
+      inputMode: 'number',
+      numericAnswer: missing,
+      tolerance: 0.01,
+      unit: 'Punkte',
+      topic: 'Daten & Mittelwert',
+      level: 'Schwer',
+      prompt: `In drei Online-Runden hat Mila ${n1}, ${n2} und ${n3} Punkte geholt. Wie viele Punkte braucht sie in der 4. Runde, damit ihr Durchschnitt (arithmetisches Mittel) genau ${avg} Punkte beträgt?`,
+      placeholder: 'z. B. 20',
+      hint: 'Summe aller 4 Runden = 4 · Durchschnitt.',
+      displayAnswer: `${missing} Punkte`,
+      explanation: `Für einen Schnitt von ${avg} aus 4 Runden braucht man insgesamt 4 · ${avg} = ${4 * avg} Punkte. Bisher hat sie ${n1} + ${n2} + ${n3} = ${n1 + n2 + n3} Punkte → es fehlen ${4 * avg} − ${n1 + n2 + n3} = ${missing} Punkte.`
+    };
+  }
+
   function getDailyMatheQuiz(dayIndex) {
     const rng = global.LevelUpDaily.createRng((dayIndex + 17) * 2654435761 + 101);
     const generators = [
@@ -374,7 +506,11 @@
       generateDreisatz,
       generateGeometrieWinkel,
       generateFlaeche,
-      generateWahrscheinlichkeit
+      generateWahrscheinlichkeit,
+      generateMassstab,
+      generateWinkelParallelen,
+      generateQuader,
+      generateMittelwert
     ];
 
     const selected = global.LevelUpDaily.pickDailyCycle(generators, dayIndex, 5, 137);

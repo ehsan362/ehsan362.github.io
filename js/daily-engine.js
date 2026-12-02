@@ -1,11 +1,14 @@
 /**
  * LevelUp 7 · Daily Engine
  * - Deterministic daily rotation synced to Europe/Berlin calendar date
- * - Zero login, zero history, zero localStorage/cookies
+ * - Stores last 2 quiz attempts locally with date & time for the start page
  * - Supports Multiple Choice & Numeric/Text Input + Reading Passages
  */
 (function (global) {
   'use strict';
+
+  const HISTORY_STORAGE_KEY = 'levelup7_last_attempts_v1';
+  const MAX_STORED_ATTEMPTS = 2;
 
   function getBerlinDateParts(now) {
     const date = now || new Date();
@@ -77,7 +80,8 @@
   }
 
   /**
-   * Non-repeating daily slice within each cycle of items.
+   * Non-repeating daily slice across at least 30 consecutive days (and across cycle boundaries
+   * whenever slotsPerCycle >= 60) by splitting large pools into two balanced halves.
    */
   function pickDailyCycle(items, dayIndex, count, salt) {
     if (!items || items.length === 0) return [];
@@ -85,11 +89,29 @@
     const slotsPerCycle = Math.max(1, Math.floor(items.length / perDay));
     const cycleIndex = Math.floor(dayIndex / slotsPerCycle);
     const slotIndex = dayIndex % slotsPerCycle;
-    const rng = createRng((cycleIndex + 1) * 2654435761 + (salt || 0));
+    const baseSalt = salt || 0;
+
+    // For pools with >= 60 daily slots, partition into two halves of >= 30 slots each.
+    // Re-shuffling each half independently per cycle guarantees >= 31 days between any repeats.
+    if (slotsPerCycle >= 60) {
+      const half = Math.floor(slotsPerCycle / 2);
+      const basePerm = seededShuffle(items, createRng(baseSalt + 99991));
+      const usableCount = slotsPerCycle * perDay;
+      const inFirstHalf = slotIndex < half;
+      const subItems = inFirstHalf
+        ? basePerm.slice(0, half * perDay)
+        : basePerm.slice(half * perDay, usableCount);
+      const subSlot = inFirstHalf ? slotIndex : slotIndex - half;
+      const subSeed = (cycleIndex + 1) * 2654435761 + baseSalt + (inFirstHalf ? 17 : 89);
+      const subShuffled = seededShuffle(subItems, createRng(subSeed));
+      return subShuffled.slice(subSlot * perDay, subSlot * perDay + perDay);
+    }
+
+    const rng = createRng((cycleIndex + 1) * 2654435761 + baseSalt);
     const shuffled = seededShuffle(items, rng);
     // Rotate the entire cycle permutation by one slot if slot 0 overlaps previous cycle's last slot
     if (cycleIndex > 0 && slotsPerCycle > 1) {
-      const prevRng = createRng(cycleIndex * 2654435761 + (salt || 0));
+      const prevRng = createRng(cycleIndex * 2654435761 + baseSalt);
       const prevShuffled = seededShuffle(items, prevRng);
       const prevLast = prevShuffled.slice((slotsPerCycle - 1) * perDay, slotsPerCycle * perDay);
       const firstSlot = shuffled.slice(0, perDay);
@@ -474,8 +496,38 @@
 
       if (submitBtn) submitBtn.disabled = true;
       if (submitNote) {
-        submitNote.textContent = 'Ausgewertet! Es wird nichts gespeichert – du kannst jederzeit neu starten.';
+        submitNote.textContent = 'Ausgewertet! Ergebnis mit Datum & Uhrzeit gespeichert – du kannst jederzeit neu starten.';
       }
+
+      const bodySubject =
+        (document.body && document.body.dataset && document.body.dataset.subject) || '';
+      const subjectKey = bodySubject || config.subjectKey || normalizeText(config.subjectName);
+      const nowParts = getBerlinDateParts(new Date());
+      const pad = (n) => String(n).padStart(2, '0');
+      const weekdays = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+      const nowWeekday =
+        weekdays[new Date(Date.UTC(nowParts.year, nowParts.month - 1, nowParts.day)).getUTCDay()];
+      const breakdownList =
+        sectionScores.size > 1
+          ? Array.from(sectionScores.values()).map((s) => ({
+              title: s.title,
+              correct: s.correct,
+              total: s.total
+            }))
+          : [];
+
+      saveAttempt({
+        subject: subjectKey,
+        subjectName: config.subjectName || subjectKey,
+        score: score,
+        total: total,
+        pct: pct,
+        date: `${pad(nowParts.day)}.${pad(nowParts.month)}.${nowParts.year}`,
+        time: `${pad(nowParts.hour)}:${pad(nowParts.minute)}:${pad(nowParts.second)}`,
+        weekday: nowWeekday,
+        timestamp: Date.now(),
+        breakdown: breakdownList
+      });
 
       const retryBtn = document.getElementById('retry-btn');
       if (retryBtn) {
@@ -496,10 +548,159 @@
     }
 
     if (submitBtn) {
+      submitBtn.disabled = false;
       submitBtn.addEventListener('click', gradeQuiz);
     }
 
     renderQuestions();
+  }
+
+  function loadRecentAttempts() {
+    try {
+      const raw = global.localStorage && global.localStorage.getItem(HISTORY_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.slice(0, MAX_STORED_ATTEMPTS) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveAttempt(attempt) {
+    try {
+      if (!global.localStorage) return;
+      const list = loadRecentAttempts();
+      list.unshift(attempt);
+      global.localStorage.setItem(
+        HISTORY_STORAGE_KEY,
+        JSON.stringify(list.slice(0, MAX_STORED_ATTEMPTS))
+      );
+    } catch (_) {
+      // Ignore storage errors (e.g. private mode restrictions)
+    }
+  }
+
+  function clearRecentAttempts() {
+    try {
+      if (global.localStorage) {
+        global.localStorage.removeItem(HISTORY_STORAGE_KEY);
+      }
+    } catch (_) {
+      // Ignore storage errors
+    }
+  }
+
+  function getSubjectDotClass(subject) {
+    const key = normalizeText(subject);
+    if (key.includes('mathe')) return 'dot-mathe';
+    if (key.includes('deutsch')) return 'dot-deutsch';
+    if (key.includes('englisch')) return 'dot-englisch';
+    return 'dot-mathe';
+  }
+
+  function getResultToneClass(pct) {
+    if (pct >= 80) return 'tone-good';
+    if (pct >= 55) return 'tone-mid';
+    return 'tone-low';
+  }
+
+  function renderRecentAttempts(containerId) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    const attempts = loadRecentAttempts();
+    const hasAttempts = attempts.length > 0;
+
+    const headerHtml = `
+      <div class="recent-header">
+        <div class="recent-title-group">
+          <h2>Letzte Ergebnisse <span class="cat-badge">Letzte ${MAX_STORED_ATTEMPTS} Versuche</span></h2>
+          <p class="recent-subtitle">Automatisch beim Abgeben mit Datum &amp; Uhrzeit gespeichert.</p>
+        </div>
+        ${
+          hasAttempts
+            ? '<button type="button" class="btn-ghost-sm" id="clear-attempts-btn">Verlauf löschen</button>'
+            : ''
+        }
+      </div>
+    `;
+
+    let bodyHtml = '';
+    if (!hasAttempts) {
+      bodyHtml = `
+        <div class="attempt-empty-banner">
+          <strong>Noch keine Versuche gespeichert.</strong>
+          <span>Sobald eine Challenge in Mathe, Deutsch oder Englisch abgegeben wird, erscheinen hier die letzten 2 Resultate mit Datum und Uhrzeit.</span>
+        </div>
+      `;
+    } else {
+      const slotLabels = ['Letzter Versuch', 'Vorletzter Versuch'];
+      const cardsHtml = [0, 1]
+        .map((idx) => {
+          const item = attempts[idx];
+          if (!item) {
+            return `
+              <article class="attempt-card is-empty">
+                <div class="attempt-top">
+                  <span class="attempt-order">${slotLabels[idx]}</span>
+                </div>
+                <p class="attempt-placeholder">Noch kein zweiter Versuch vorhanden.</p>
+              </article>
+            `;
+          }
+
+          const dotClass = getSubjectDotClass(item.subject || item.subjectName);
+          const toneClass = getResultToneClass(Number(item.pct) || 0);
+          const breakdownHtml =
+            Array.isArray(item.breakdown) && item.breakdown.length > 1
+              ? `<div class="attempt-breakdown">${item.breakdown
+                  .map(
+                    (b) =>
+                      `<span class="topic-chip">${escapeHtml(b.title)}: ${Number(b.correct)}/${Number(b.total)}</span>`
+                  )
+                  .join('')}</div>`
+              : '';
+
+          return `
+            <article class="attempt-card">
+              <div class="attempt-top">
+                <span class="attempt-subject">
+                  <span class="nav-dot ${dotClass}" aria-hidden="true"></span>
+                  <span>${escapeHtml(item.subjectName || item.subject)}</span>
+                </span>
+                <span class="attempt-order">${slotLabels[idx]}</span>
+              </div>
+              <div class="attempt-score-row">
+                <div class="attempt-pct-badge ${toneClass}">${Number(item.pct)}%</div>
+                <div class="attempt-score-text">
+                  <strong>${Number(item.score)} von ${Number(item.total)} richtig</strong>
+                  <span>Ergebnis</span>
+                </div>
+              </div>
+              <div class="attempt-datetime">
+                <span class="attempt-meta-chip">Datum: <strong>${escapeHtml(
+                  item.weekday ? `${item.weekday}, ${item.date}` : item.date
+                )}</strong></span>
+                <span class="attempt-meta-chip">Uhrzeit: <strong>${escapeHtml(item.time)} Uhr</strong></span>
+              </div>
+              ${breakdownHtml}
+            </article>
+          `;
+        })
+        .join('');
+
+      bodyHtml = `<div class="recent-grid">${cardsHtml}</div>`;
+    }
+
+    container.innerHTML = `<div class="recent-panel">${headerHtml}${bodyHtml}</div>`;
+
+    const clearBtn = document.getElementById('clear-attempts-btn');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        clearRecentAttempts();
+        renderRecentAttempts(containerId);
+      });
+    }
   }
 
   global.LevelUpDaily = {
@@ -508,6 +709,9 @@
     seededShuffle,
     pickDailyCycle,
     startCountdown,
-    mountQuiz
+    mountQuiz,
+    getRecentAttempts: loadRecentAttempts,
+    clearRecentAttempts,
+    renderRecentAttempts
   };
 })(window);

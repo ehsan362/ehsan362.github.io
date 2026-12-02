@@ -977,9 +977,25 @@
   ];
 
   function getDailyEnglischQuiz(dayIndex) {
-    const grammar = global.LevelUpDaily.pickDailyCycle(GRAMMAR_POOL, dayIndex, 3, 503);
-    const vocab = global.LevelUpDaily.pickDailyCycle(VOCABULARY_POOL, dayIndex, 3, 607);
-    const readingPick = global.LevelUpDaily.pickDailyCycle(READING_BLOCKS, dayIndex, 1, 709)[0];
+    const grammarPool =
+      Array.isArray(global.EnglischGrammarPool) && global.EnglischGrammarPool.length
+        ? global.EnglischGrammarPool
+        : GRAMMAR_POOL;
+    const vocabPool =
+      Array.isArray(global.EnglischVocabPool) && global.EnglischVocabPool.length
+        ? global.EnglischVocabPool
+        : VOCABULARY_POOL;
+
+    const coreReading = READING_BLOCKS.map((block) => ({
+      passage: block.passage,
+      questions: [block.questions[0]]
+    }));
+    const extReading = Array.isArray(global.EnglischReadingPool) ? global.EnglischReadingPool : [];
+    const readingPool = coreReading.concat(extReading);
+
+    const grammar = global.LevelUpDaily.pickDailyCycle(grammarPool, dayIndex, 2, 503);
+    const vocab = global.LevelUpDaily.pickDailyCycle(vocabPool, dayIndex, 2, 607);
+    const readingPick = global.LevelUpDaily.pickDailyCycle(readingPool, dayIndex, 1, 709)[0];
 
     return {
       subjectName: 'Englisch',
@@ -987,19 +1003,19 @@
         {
           id: 'grammar',
           title: 'Part 1 · Grammar',
-          badge: '3 Tasks',
+          badge: `${grammar.length} Tasks`,
           questions: grammar
         },
         {
           id: 'vocabulary',
           title: 'Part 2 · Vocabulary',
-          badge: '3 Tasks',
+          badge: `${vocab.length} Tasks`,
           questions: vocab
         },
         {
           id: 'reading',
           title: 'Part 3 · Reading Comprehension',
-          badge: `${readingPick.questions.length} Tasks`,
+          badge: `${readingPick.questions.length} Task${readingPick.questions.length === 1 ? '' : 's'}`,
           passage: readingPick.passage,
           questions: readingPick.questions
         }

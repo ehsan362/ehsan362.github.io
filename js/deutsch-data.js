@@ -982,9 +982,35 @@
   ];
 
   function getDailyDeutschQuiz(dayIndex) {
-    const grammatik = global.LevelUpDaily.pickDailyCycle(GRAMMATIK_POOL, dayIndex, 3, 201);
-    const vokabular = global.LevelUpDaily.pickDailyCycle(VOKABULAR_POOL, dayIndex, 3, 307);
-    const textPick = global.LevelUpDaily.pickDailyCycle(TEXT_BLOCKS, dayIndex, 1, 409)[0];
+    const gramPool =
+      Array.isArray(global.DeutschGrammatikPool) && global.DeutschGrammatikPool.length
+        ? global.DeutschGrammatikPool
+        : GRAMMATIK_POOL;
+    const vokPool =
+      Array.isArray(global.DeutschVokabularPool) && global.DeutschVokabularPool.length
+        ? global.DeutschVokabularPool
+        : VOKABULAR_POOL;
+
+    const extTexte = []
+      .concat(Array.isArray(global.DeutschTextePart1) ? global.DeutschTextePart1 : [])
+      .concat(Array.isArray(global.DeutschTextePart2) ? global.DeutschTextePart2 : []);
+
+    const textPool = extTexte.length
+      ? extTexte.map((block, idx) => ({
+          passage: block.passage,
+          questions: block.questions.map((q, qIdx) => ({
+            ...q,
+            id: `dt-pool-${idx + 1}-${qIdx + 1}`
+          }))
+        }))
+      : TEXT_BLOCKS.map((block) => ({
+          passage: block.passage,
+          questions: [block.questions[0]]
+        }));
+
+    const grammatik = global.LevelUpDaily.pickDailyCycle(gramPool, dayIndex, 2, 201);
+    const vokabular = global.LevelUpDaily.pickDailyCycle(vokPool, dayIndex, 2, 307);
+    const textPick = global.LevelUpDaily.pickDailyCycle(textPool, dayIndex, 1, 409)[0];
 
     return {
       subjectName: 'Deutsch',
@@ -992,19 +1018,19 @@
         {
           id: 'grammatik',
           title: 'Teil 1 · Grammatik',
-          badge: '3 Aufgaben',
+          badge: `${grammatik.length} Aufgaben`,
           questions: grammatik
         },
         {
           id: 'vokabular',
           title: 'Teil 2 · Vokabular & Ausdruck',
-          badge: '3 Aufgaben',
+          badge: `${vokabular.length} Aufgaben`,
           questions: vokabular
         },
         {
           id: 'text',
           title: 'Teil 3 · Text & Leseverständnis',
-          badge: `${textPick.questions.length} Aufgaben`,
+          badge: `${textPick.questions.length} Aufgabe${textPick.questions.length === 1 ? '' : 'n'}`,
           passage: textPick.passage,
           questions: textPick.questions
         }

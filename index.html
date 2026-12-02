@@ -34,7 +34,7 @@
           <div class="pill-row">
             <span class="pill pill-accent">Daily Drop · <span id="daily-date-badge">Heute</span></span>
             <span class="pill">Niveau: Mittel – Schwer</span>
-            <span class="pill">Ohne Login · Ohne History</span>
+            <span class="pill">Ohne Login · Letzte 2 Versuche</span>
           </div>
           <div class="countdown-pill" title="Zeit bis zu den neuen Tagesfragen um 00:00 Uhr">
             <span class="live-dot" aria-hidden="true"></span>
@@ -103,6 +103,8 @@
       </a>
     </section>
 
+    <section class="recent-results" id="recent-results-root" aria-label="Letzte 2 Versuche"></section>
+
     <section class="info-strip" aria-label="So funktioniert es">
       <div class="info-box">
         <strong>1× pro Tag neu</strong>
@@ -114,7 +116,7 @@
       </div>
       <div class="info-box">
         <strong>100 % privat</strong>
-        <span>Kein Account, kein Tracking, keine gespeicherte History. Seite neu laden = frischer Start.</span>
+        <span>Kein Account, kein Tracking. Nur die letzten 2 Ergebnisse werden lokal in diesem Browser mit Datum &amp; Uhrzeit gespeichert.</span>
       </div>
     </section>
   </main>
@@ -133,6 +135,7 @@
       const badge = document.getElementById('daily-date-badge');
       if (badge) badge.textContent = ctx.weekday + ', ' + ctx.deDate;
       window.LevelUpDaily.startCountdown('daily-countdown');
+      window.LevelUpDaily.renderRecentAttempts('recent-results-root');
     })();
   </script>
 </body>
